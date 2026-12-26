@@ -2391,6 +2391,11 @@ export const ar: TranslationResources = {
         removed: "تمت إزالة كلمة مرور المضيف",
       },
     },
+    offline: {
+      reconnecting: "جارٍ إعادة الاتصال بالمضيف...",
+      hostOffline: "المضيف غير متصل",
+      unavailable: "اتصل بهذا المضيف لإدارة الأجهزة",
+    },
     connected: {
       title: "الأجهزة",
       thisDevice: "هذا الجهاز",
@@ -4122,9 +4127,13 @@ export const ar: TranslationResources = {
       addErrorTitle: "Unable to add provider",
       updateErrorTitle: "غير قادر على تحديث الموفر",
       instance: {
-        saveField: "حفظ {{label}}",
         clear: "مسح",
         clearField: "مسح {{label}}",
+        undo: "تراجع",
+        undoClearField: "التراجع عن مسح {{label}}",
+        discardTitle: "تجاهل التغييرات؟",
+        discardMessage: "لديك تغييرات غير محفوظة في هذا المزوّد.",
+        discardConfirm: "تجاهل",
         notSet: "غير معيّن",
         settings: "الإعدادات",
         name: "الاسم",
@@ -4150,7 +4159,6 @@ export const ar: TranslationResources = {
         create: "إنشاء",
         advanced: "خيارات متقدمة",
         launchCommand: "أمر التشغيل",
-        defaultValue: "افتراضي",
         environment: "متغيرات البيئة",
         variables: {
           add: "إضافة متغير",
@@ -4173,6 +4181,8 @@ export const ar: TranslationResources = {
         rename: "إعادة تسمية",
         renameNamed: "إعادة تسمية {{name}}",
         editCommand: "تعديل الأمر",
+        enable: "تفعيل",
+        disable: "تعطيل",
       },
       remove: {
         confirmTitle: "Remove {{name}}?",
