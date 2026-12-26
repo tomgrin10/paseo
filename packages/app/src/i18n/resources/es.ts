@@ -2418,6 +2418,11 @@ export const es: TranslationResources = {
         removed: "Contraseña del host eliminada",
       },
     },
+    offline: {
+      reconnecting: "Reconectando al host...",
+      hostOffline: "El host está desconectado",
+      unavailable: "Conéctate a este host para administrar dispositivos",
+    },
     connected: {
       title: "Dispositivos",
       thisDevice: "Este dispositivo",
@@ -4142,9 +4147,13 @@ export const es: TranslationResources = {
       addErrorTitle: "Unable to add provider",
       updateErrorTitle: "No se puede actualizar el proveedor",
       instance: {
-        saveField: "Guardar {{label}}",
         clear: "Borrar",
         clearField: "Borrar {{label}}",
+        undo: "Deshacer",
+        undoClearField: "Deshacer borrado de {{label}}",
+        discardTitle: "¿Descartar cambios?",
+        discardMessage: "Tienes cambios sin guardar en este proveedor.",
+        discardConfirm: "Descartar",
         notSet: "Sin definir",
         settings: "Ajustes",
         name: "Nombre",
@@ -4170,7 +4179,6 @@ export const es: TranslationResources = {
         create: "Crear",
         advanced: "Avanzado",
         launchCommand: "Comando de inicio",
-        defaultValue: "Predeterminado",
         environment: "Variables de entorno",
         variables: {
           add: "Añadir variable",
@@ -4193,6 +4201,8 @@ export const es: TranslationResources = {
         rename: "Renombrar",
         renameNamed: "Renombrar {{name}}",
         editCommand: "Editar comando",
+        enable: "Activar",
+        disable: "Desactivar",
       },
       remove: {
         confirmTitle: "Remove {{name}}?",

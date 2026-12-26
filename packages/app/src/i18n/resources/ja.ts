@@ -2385,6 +2385,11 @@ export const ja: TranslationResources = {
         removed: "ホストのパスワードを削除しました",
       },
     },
+    offline: {
+      reconnecting: "ホストに再接続しています...",
+      hostOffline: "ホストがオフラインです",
+      unavailable: "デバイスを管理するにはこのホストに接続してください",
+    },
     connected: {
       title: "デバイス",
       thisDevice: "このデバイス",
@@ -4106,9 +4111,13 @@ export const ja: TranslationResources = {
       addErrorTitle: "プロバイダーを追加できません",
       updateErrorTitle: "プロバイダーを更新できません",
       instance: {
-        saveField: "{{label}}を保存",
         clear: "消去",
         clearField: "{{label}}を消去",
+        undo: "元に戻す",
+        undoClearField: "{{label}}の消去を元に戻す",
+        discardTitle: "変更を破棄しますか？",
+        discardMessage: "このプロバイダーに未保存の変更があります。",
+        discardConfirm: "破棄",
         notSet: "未設定",
         settings: "設定",
         name: "名前",
@@ -4134,7 +4143,6 @@ export const ja: TranslationResources = {
         create: "作成",
         advanced: "詳細設定",
         launchCommand: "起動コマンド",
-        defaultValue: "デフォルト",
         environment: "環境変数",
         variables: {
           add: "変数を追加",
@@ -4156,6 +4164,8 @@ export const ja: TranslationResources = {
         rename: "名前を変更",
         renameNamed: "{{name}} の名前を変更",
         editCommand: "コマンドを編集",
+        enable: "有効にする",
+        disable: "無効にする",
       },
       remove: {
         confirmTitle: "Remove {{name}}?",

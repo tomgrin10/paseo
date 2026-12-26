@@ -205,6 +205,54 @@ describe("PluginSubagentsPillSlot", () => {
     const container = mount(<Row />, "acme-tree/agents");
     expect(container.querySelector('[data-testid="paseo-subagents"]')).not.toBeNull();
   });
+
+  // The composer keeps its pills mounted while the agent under them changes.
+  it("starts the picked item over for the next agent and keeps Paseo's pill mounted", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setInstalledPlugins([
+      makePlugin([
+        {
+          ...treeItem,
+          Component({ agentId }) {
+            if (agentId === "agent-1") throw new Error("tree exploded");
+            return <ComposerPill icon="Inbox" label="Tree" onPress={noop} />;
+          },
+        },
+      ]),
+    ]);
+    let paseoPillMounts = 0;
+    function PaseoPill() {
+      React.useEffect(() => {
+        paseoPillMounts += 1;
+      }, []);
+      return paseoPill;
+    }
+    let switchAgent: (agentId: string) => void = noop;
+    function Switcher() {
+      const [agentId, setAgentId] = React.useState("agent-1");
+      switchAgent = setAgentId;
+      return (
+        <PluginSubagentsPillSlot serverId="host-a" workspaceId="ws-1" agentId={agentId}>
+          <PaseoPill />
+        </PluginSubagentsPillSlot>
+      );
+    }
+
+    const picked = mount(<Switcher />, "acme-tree/agents");
+    expect(picked.querySelector('[data-testid="paseo-subagents"]')).not.toBeNull();
+    act(() => switchAgent("agent-2"));
+    expect(picked.querySelector('[data-testid="paseo-subagents"]')).toBeNull();
+    expect(
+      picked.querySelector('[data-testid="plugin-composer-pill-acme-tree-agents"]')?.textContent,
+    ).toBe("Tree");
+
+    paseoPillMounts = 0;
+    const notPicked = mount(<Switcher />, "paseo");
+    act(() => switchAgent("agent-2"));
+    expect(notPicked.querySelector('[data-testid="paseo-subagents"]')).not.toBeNull();
+    expect(paseoPillMounts).toBe(1);
+  });
 });
 
 describe("ComposerPill segments", () => {

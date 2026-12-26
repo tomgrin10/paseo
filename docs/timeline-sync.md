@@ -85,7 +85,7 @@ Heartbeat is used for notification routing. It must not be used as a correctness
 
 Large unbounded timeline responses can exceed relay frame limits, so catch-up uses bounded pages. Bounded does not mean partial.
 
-Page limits are projected-item targets. A tool call lifecycle is one projected item even if it spans many source sequence numbers, and assistant/reasoning chunks are merged before counting. The response carries `seqStart`, `seqEnd`, `sourceSeqRanges`, and `collapsed` so clients can advance sequence cursors without rendering delta rows.
+Page limits are projected-item targets. A tool call lifecycle is one projected item even if it spans many source sequence numbers, and assistant/reasoning chunks are merged before counting. The response carries `seqStart`, `seqEnd`, `sourceSeqRanges`, and `collapsed` so clients can advance sequence cursors without rendering delta rows, plus optional `totalCount` (read in O(1) from stored metadata) so consumers such as remote `get_agent_activity` can report the total active projected count without scanning history.
 
 The app applies live events in history order. A row that directly follows the loaded end is applied
 at once, also while a read is on its way, so a chat that missed nothing keeps streaming. The first
@@ -569,4 +569,7 @@ payload while taking the canonical row's ordered position. No row may be returne
 - App viewed-agent synchronization: `packages/app/src/timeline/viewed-timeline-sync.ts`
 - App stream/timeline reducer: `packages/app/src/timeline/session-stream-reducers.ts`
 - App projected row upsert: `packages/app/src/timeline/projected-rows.ts`
+- Arrival-order tests: `packages/app/src/timeline/arrival-orders/` replays chats in the orders live
+  events, subscribe answers and pages can reach the app, and checks the chat shown and saved. Change
+  what the daemon sends or when, and change its simulated daemon with it.
 - Session wiring: `packages/app/src/contexts/session-context.tsx`

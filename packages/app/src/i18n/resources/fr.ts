@@ -2436,6 +2436,11 @@ export const fr: TranslationResources = {
         removed: "Mot de passe de l’hôte supprimé",
       },
     },
+    offline: {
+      reconnecting: "Reconnexion à l’hôte...",
+      hostOffline: "L’hôte est hors ligne",
+      unavailable: "Connectez-vous à cet hôte pour gérer les appareils",
+    },
     connected: {
       title: "Appareils",
       thisDevice: "Cet appareil",
@@ -4221,9 +4226,13 @@ export const fr: TranslationResources = {
       addErrorTitle: "Impossible d’ajouter le fournisseur",
       updateErrorTitle: "Impossible de mettre à jour le fournisseur",
       instance: {
-        saveField: "Enregistrer {{label}}",
         clear: "Effacer",
         clearField: "Effacer {{label}}",
+        undo: "Annuler",
+        undoClearField: "Annuler l’effacement de {{label}}",
+        discardTitle: "Ignorer les modifications ?",
+        discardMessage: "Vous avez des modifications non enregistrées pour ce fournisseur.",
+        discardConfirm: "Ignorer",
         notSet: "Non défini",
         settings: "Réglages",
         name: "Nom",
@@ -4249,7 +4258,6 @@ export const fr: TranslationResources = {
         create: "Créer",
         advanced: "Avancé",
         launchCommand: "Commande de lancement",
-        defaultValue: "Par défaut",
         environment: "Variables d'environnement",
         variables: {
           add: "Ajouter une variable",
@@ -4272,6 +4280,8 @@ export const fr: TranslationResources = {
         rename: "Renommer",
         renameNamed: "Renommer {{name}}",
         editCommand: "Modifier la commande",
+        enable: "Activer",
+        disable: "Désactiver",
       },
       remove: {
         confirmTitle: "Supprimer {{name}} ?",

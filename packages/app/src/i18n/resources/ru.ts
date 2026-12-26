@@ -2413,6 +2413,11 @@ export const ru: TranslationResources = {
         removed: "Пароль хоста удалён",
       },
     },
+    offline: {
+      reconnecting: "Повторное подключение к хосту...",
+      hostOffline: "Хост не в сети",
+      unavailable: "Подключитесь к этому хосту, чтобы управлять устройствами",
+    },
     connected: {
       title: "Устройства",
       thisDevice: "Это устройство",
@@ -4194,9 +4199,13 @@ export const ru: TranslationResources = {
       addErrorTitle: "Не удалось добавить провайдера",
       updateErrorTitle: "Не удалось обновить провайдера",
       instance: {
-        saveField: "Сохранить {{label}}",
         clear: "Очистить",
         clearField: "Очистить {{label}}",
+        undo: "Отменить",
+        undoClearField: "Отменить очистку {{label}}",
+        discardTitle: "Отменить изменения?",
+        discardMessage: "У этого провайдера есть несохранённые изменения.",
+        discardConfirm: "Отменить",
         notSet: "Не задано",
         settings: "Настройки",
         name: "Название",
@@ -4222,7 +4231,6 @@ export const ru: TranslationResources = {
         create: "Создать",
         advanced: "Дополнительно",
         launchCommand: "Команда запуска",
-        defaultValue: "По умолчанию",
         environment: "Переменные окружения",
         variables: {
           add: "Добавить переменную",
@@ -4245,6 +4253,8 @@ export const ru: TranslationResources = {
         rename: "Переименовать",
         renameNamed: "Переименовать {{name}}",
         editCommand: "Изменить команду",
+        enable: "Включить",
+        disable: "Отключить",
       },
       remove: {
         confirmTitle: "Удалить {{name}}?",

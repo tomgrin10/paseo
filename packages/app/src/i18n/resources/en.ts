@@ -2386,6 +2386,11 @@ export const en = {
         removed: "Host password removed",
       },
     },
+    offline: {
+      reconnecting: "Reconnecting to host...",
+      hostOffline: "Host is offline",
+      unavailable: "Connect to this host to manage devices",
+    },
     connected: {
       title: "Devices",
       thisDevice: "This device",
@@ -4235,9 +4240,13 @@ export const en = {
       addErrorTitle: "Unable to add provider",
       updateErrorTitle: "Unable to update provider",
       instance: {
-        saveField: "Save {{label}}",
         clear: "Clear",
         clearField: "Clear {{label}}",
+        undo: "Undo",
+        undoClearField: "Undo clearing {{label}}",
+        discardTitle: "Discard changes?",
+        discardMessage: "You have unsaved changes to this provider.",
+        discardConfirm: "Discard",
         notSet: "Not set",
         settings: "Settings",
         name: "Name",
@@ -4263,7 +4272,6 @@ export const en = {
         create: "Create",
         advanced: "Advanced",
         launchCommand: "Launch command",
-        defaultValue: "Default",
         environment: "Environment variables",
         variables: {
           add: "Add variable",
@@ -4286,6 +4294,8 @@ export const en = {
         rename: "Rename",
         renameNamed: "Rename {{name}}",
         editCommand: "Edit command",
+        enable: "Enable",
+        disable: "Disable",
       },
       remove: {
         confirmTitle: "Remove {{name}}?",

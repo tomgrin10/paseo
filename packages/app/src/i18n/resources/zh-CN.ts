@@ -2347,6 +2347,11 @@ export const zhCN: TranslationResources = {
         removed: "主机密码已移除",
       },
     },
+    offline: {
+      reconnecting: "正在重新连接到主机...",
+      hostOffline: "主机已离线",
+      unavailable: "连接到此主机以管理设备",
+    },
     connected: {
       title: "设备",
       thisDevice: "此设备",
@@ -4067,9 +4072,13 @@ export const zhCN: TranslationResources = {
       addErrorTitle: "无法添加提供商",
       updateErrorTitle: "无法更新提供商",
       instance: {
-        saveField: "保存{{label}}",
         clear: "清除",
         clearField: "清除{{label}}",
+        undo: "撤销",
+        undoClearField: "撤销清除{{label}}",
+        discardTitle: "放弃更改？",
+        discardMessage: "此提供商有未保存的更改。",
+        discardConfirm: "放弃",
         notSet: "未设置",
         settings: "设置",
         name: "名称",
@@ -4095,7 +4104,6 @@ export const zhCN: TranslationResources = {
         create: "创建",
         advanced: "高级",
         launchCommand: "启动命令",
-        defaultValue: "默认",
         environment: "环境变量",
         variables: {
           add: "添加变量",
@@ -4117,6 +4125,8 @@ export const zhCN: TranslationResources = {
         rename: "重命名",
         renameNamed: "重命名 {{name}}",
         editCommand: "编辑命令",
+        enable: "启用",
+        disable: "禁用",
       },
       remove: {
         confirmTitle: "移除 {{name}}？",

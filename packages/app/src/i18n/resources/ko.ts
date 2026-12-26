@@ -2386,6 +2386,11 @@ export const ko: TranslationResources = {
         removed: "호스트 비밀번호가 제거됨",
       },
     },
+    offline: {
+      reconnecting: "호스트에 다시 연결하는 중...",
+      hostOffline: "호스트가 오프라인입니다",
+      unavailable: "기기를 관리하려면 이 호스트에 연결하세요",
+    },
     connected: {
       title: "기기",
       thisDevice: "이 기기",
@@ -4146,9 +4151,13 @@ export const ko: TranslationResources = {
       addErrorTitle: "프로바이더를 추가할 수 없습니다",
       updateErrorTitle: "프로바이더를 업데이트할 수 없습니다",
       instance: {
-        saveField: "{{label}} 저장",
         clear: "지우기",
         clearField: "{{label}} 지우기",
+        undo: "실행 취소",
+        undoClearField: "{{label}} 지우기 취소",
+        discardTitle: "변경 사항을 버리시겠습니까?",
+        discardMessage: "이 제공자에 저장되지 않은 변경 사항이 있습니다.",
+        discardConfirm: "버리기",
         notSet: "설정 안 됨",
         settings: "설정",
         name: "이름",
@@ -4174,7 +4183,6 @@ export const ko: TranslationResources = {
         create: "만들기",
         advanced: "고급",
         launchCommand: "실행 명령",
-        defaultValue: "기본값",
         environment: "환경 변수",
         variables: {
           add: "변수 추가",
@@ -4196,6 +4204,8 @@ export const ko: TranslationResources = {
         rename: "이름 바꾸기",
         renameNamed: "{{name}} 이름 바꾸기",
         editCommand: "명령 편집",
+        enable: "활성화",
+        disable: "비활성화",
       },
       remove: {
         confirmTitle: "{{name}}를 제거하시겠습니까?",

@@ -2400,6 +2400,11 @@ export const ptBR: TranslationResources = {
         removed: "Senha do host removida",
       },
     },
+    offline: {
+      reconnecting: "Reconectando ao host...",
+      hostOffline: "O host está offline",
+      unavailable: "Conecte-se a este host para gerenciar dispositivos",
+    },
     connected: {
       title: "Dispositivos",
       thisDevice: "Este dispositivo",
@@ -4124,9 +4129,13 @@ export const ptBR: TranslationResources = {
       addErrorTitle: "Não foi possível adicionar provedor",
       updateErrorTitle: "Não foi possível atualizar provedor",
       instance: {
-        saveField: "Salvar {{label}}",
         clear: "Limpar",
         clearField: "Limpar {{label}}",
+        undo: "Desfazer",
+        undoClearField: "Desfazer limpeza de {{label}}",
+        discardTitle: "Descartar alterações?",
+        discardMessage: "Você tem alterações não salvas neste provedor.",
+        discardConfirm: "Descartar",
         notSet: "Não definido",
         settings: "Configurações",
         name: "Nome",
@@ -4152,7 +4161,6 @@ export const ptBR: TranslationResources = {
         create: "Criar",
         advanced: "Avançado",
         launchCommand: "Comando de inicialização",
-        defaultValue: "Padrão",
         environment: "Variáveis de ambiente",
         variables: {
           add: "Adicionar variável",
@@ -4175,6 +4183,8 @@ export const ptBR: TranslationResources = {
         rename: "Renomear",
         renameNamed: "Renomear {{name}}",
         editCommand: "Editar comando",
+        enable: "Ativar",
+        disable: "Desativar",
       },
       remove: {
         confirmTitle: "Remove {{name}}?",
