@@ -15,9 +15,11 @@ type Listener = (event: { data: unknown }) => void;
 
 // In-memory `@getpaseo/expo-two-way-audio`: one native engine and one native recorder per app,
 // shared by every JS engine. Microphone data goes to every subscribed JS engine, and any
-// engine's `toggleRecording(false)` stops the one recorder.
+// engine's `stopRecording()` stops the one recorder.
 function fakeTwoWayAudio({ permissionGranted = true }: { permissionGranted?: boolean } = {}) {
   let engine: { recording: boolean } | null = null;
+  let stopHeld: Promise<void> | null = null;
+  let refuseStart = false;
   const log: string[] = [];
   const listeners = new Map<string, Set<Listener>>();
   const native = {
@@ -29,15 +31,21 @@ function fakeTwoWayAudio({ permissionGranted = true }: { permissionGranted?: boo
       log.push("tearDown");
       engine = null;
     },
-    toggleRecording(value: boolean) {
-      log.push(`toggleRecording(${value})`);
+    startRecording() {
+      log.push("startRecording");
       if (!engine) return false;
-      engine.recording = value;
-      return value;
+      engine.recording = true;
+      return true;
+    },
+    // Settles once the last frames have arrived, or at once when the stop is aborted.
+    async stopRecording({ signal }: { signal?: AbortSignal } = {}) {
+      if (stopHeld && !signal?.aborted) await stopHeld;
+      log.push("stopRecording");
+      if (engine) engine.recording = false;
     },
     startDictation() {
       log.push("startDictation");
-      if (!engine) return false;
+      if (!engine || refuseStart) return false;
       engine.recording = true;
       return true;
     },
@@ -73,6 +81,20 @@ function fakeTwoWayAudio({ permissionGranted = true }: { permissionGranted?: boo
     },
     interrupt() {
       this.audioEvent("blocked");
+    },
+    /** Keeps the recorder delivering its last frames until the returned function is called. */
+    holdStop() {
+      let finish!: () => void;
+      stopHeld = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return () => {
+        stopHeld = null;
+        finish();
+      };
+    },
+    refuseStarts(refuse: boolean) {
+      refuseStart = refuse;
     },
     /** An `onAudioInterruption` event: iOS "began"/"ended"/"blocked", Android "capture_paused"... */
     audioEvent(data: string) {
@@ -275,6 +297,55 @@ test("dictation is not ended by an interruption that begins or a capture pause",
   await dictation.destroy();
 });
 
+async function expectPluginCanRecord(h: ReturnType<typeof setup>) {
+  const controller = new AbortController();
+  const recording = h.recordAudio(h.onPcm, controller.signal);
+  await untilRecording(h.fake);
+  controller.abort();
+  await expect(recording).resolves.toBeUndefined();
+}
+
+test("dictation keeps the microphone until its last audio has arrived", async () => {
+  const h = setup();
+  const dictated: number[][] = [];
+  const dictation = h.appEngine({ onCaptureData: (pcm) => dictated.push([...pcm]) });
+  await dictation.startCapture();
+
+  const finishStop = h.fake.holdStop();
+  const stopping = dictation.stopCapture();
+  h.fake.speak([1, 2]);
+  await expect(h.recordAudio(h.onPcm, new AbortController().signal)).rejects.toMatchObject({
+    reason: "busy",
+  });
+  expect(dictated).toEqual([[1, 2]]);
+
+  finishStop();
+  await stopping;
+  await expectPluginCanRecord(h);
+  await dictation.destroy();
+});
+
+test("two dictation starts at once give the microphone back with one stop", async () => {
+  const h = setup();
+  const dictation = h.appEngine();
+  await Promise.all([dictation.startCapture(), dictation.startCapture()]);
+  await dictation.stopCapture();
+
+  await expectPluginCanRecord(h);
+  await dictation.destroy();
+});
+
+test("a dictation that cannot start gives the microphone back", async () => {
+  const h = setup();
+  const dictation = h.appEngine();
+  h.fake.refuseStarts(true);
+  await expect(dictation.startCapture()).rejects.toThrow("Microphone capture could not start.");
+  h.fake.refuseStarts(false);
+
+  await expectPluginCanRecord(h);
+  await dictation.destroy();
+});
+
 test("an onPcm error stops the recording and rejects with that error", async () => {
   const h = setup();
   const failure = new Error("plugin bug");
@@ -375,8 +446,8 @@ function nativeMicrophone(): Microphone {
   return {
     log: () =>
       fake.log.flatMap((entry) => {
-        if (entry === "toggleRecording(false)") return ["close"];
-        if (entry === "startDictation" || entry === "toggleRecording(true)") return ["open"];
+        if (entry === "stopRecording") return ["close"];
+        if (entry === "startDictation" || entry === "startRecording") return ["open"];
         return [];
       }),
     isRecording: fake.isRecording,

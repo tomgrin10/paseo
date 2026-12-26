@@ -1,4 +1,5 @@
 import type {
+  AudioCaptureStopOptions,
   AudioEngine,
   AudioEngineCallbacks,
   AudioEngineOptions,
@@ -19,14 +20,20 @@ interface MicrophonePermission {
   granted: boolean;
 }
 
+export interface TwoWayAudioStopOptions {
+  signal?: AbortSignal;
+}
+
 /** The surface of `@getpaseo/expo-two-way-audio` the engine drives. */
 export interface TwoWayAudioModule {
   initialize(): Promise<boolean>;
   tearDown(): void;
-  /** May return a promise: `true` settles once the device is open, `false` once it has closed. */
-  toggleRecording(value: boolean): boolean | Promise<boolean>;
+  /** Starts conversation capture. Resolves `true` once the device is open. */
+  startRecording(): boolean | Promise<boolean>;
   /** Rejects when the device cannot be opened; a rejection that is an `AudioCaptureStartError` keeps its reason. */
   startDictation(): boolean | Promise<boolean>;
+  /** Stops capture and drains in-flight frames unless `options?.signal` aborts. */
+  stopRecording(options?: TwoWayAudioStopOptions): Promise<void>;
   releaseAudioSession(): void;
   playPCMData(data: Uint8Array): void;
   getMicrophonePermissionsAsync(): Promise<MicrophonePermission>;
@@ -58,6 +65,17 @@ export interface NativeAudioEngineDeps {
   microphoneOwners?: MicrophoneOwners;
 }
 
+type CaptureState =
+  | { kind: "idle" }
+  | { kind: "active" }
+  | { kind: "stopping"; abort: AbortController; done: Promise<void> };
+
+function createAbortedSignal(): AbortSignal {
+  const controller = new AbortController();
+  controller.abort();
+  return controller.signal;
+}
+
 // Voice mode and dictation each create an engine, but the native module holds a single engine
 // per app. Every JS engine on the same module shares one lease, so one engine's teardown
 // cannot free the native engine another still uses (#4147).
@@ -82,38 +100,46 @@ export function createNativeAudioEngine(
   const owners = deps.microphoneOwners ?? microphoneOwners;
   // Plugin recordings claim the microphone in the plugin recorder, which may be refused.
   const claimsForApp = options?.microphoneOwner !== "plugin";
-  let appClaim: MicrophoneClaim | null = null;
-  function releaseAppClaim(): void {
-    appClaim?.release();
-    appClaim = null;
+  // Held by the active capture, from its start until the recorder has stopped.
+  let captureClaim: MicrophoneClaim | null = null;
+  function releaseCaptureClaim(): void {
+    captureClaim?.release();
+    captureClaim = null;
   }
 
   const refs: {
     initialized: boolean;
-    captureActive: boolean;
+    capture: CaptureState;
     muted: boolean;
     destroyed: boolean;
   } = {
     initialized: false,
-    captureActive: false,
+    capture: { kind: "idle" },
     muted: false,
     destroyed: false,
   };
 
+  const isCaptureActive = (): boolean => refs.capture.kind !== "idle";
+  const isCaptureRunning = (): boolean => refs.capture.kind === "active";
+
   const microphoneSubscription = native.addExpoTwoWayAudioEventListener(
     "onMicrophoneData",
     (event: { data: Uint8Array }) => {
-      if (!refs.captureActive || refs.muted) {
+      if (
+        refs.destroyed ||
+        refs.capture.kind === "idle" ||
+        refs.muted ||
+        (refs.capture.kind === "stopping" && refs.capture.abort.signal.aborted)
+      ) {
         return;
       }
-      const pcm = event.data;
-      callbacks.onCaptureData(pcm);
+      callbacks.onCaptureData(event.data);
     },
   );
   const volumeSubscription = native.addExpoTwoWayAudioEventListener(
     "onInputVolumeLevelData",
     (event: { data: number }) => {
-      if (!refs.captureActive) {
+      if (refs.destroyed || refs.capture.kind !== "active") {
         return;
       }
       const level = refs.muted ? 0 : event.data;
@@ -123,8 +149,11 @@ export function createNativeAudioEngine(
   const interruptionSubscription = native.addExpoTwoWayAudioEventListener(
     "onAudioInterruption",
     (event: { data: string }) => {
+      if (refs.destroyed) {
+        return;
+      }
       if (event.data === "capture_paused" || event.data === "capture_resumed") {
-        if (refs.captureActive) {
+        if (refs.capture.kind === "active") {
           callbacks.onCaptureAvailabilityChange?.(event.data === "capture_resumed");
         }
         return;
@@ -135,10 +164,13 @@ export function createNativeAudioEngine(
       if (!endsCapture) {
         return;
       }
-      const wasCaptureActive = refs.captureActive;
-      refs.captureActive = false;
+      const wasCaptureActive = refs.capture.kind === "active";
+      if (refs.capture.kind === "stopping") {
+        refs.capture.abort.abort();
+      }
+      refs.capture = { kind: "idle" };
       refs.muted = false;
-      releaseAppClaim();
+      releaseCaptureClaim();
       callbacks.onVolumeLevel(0);
       if (wasCaptureActive) {
         callbacks.onInterruption?.();
@@ -179,7 +211,7 @@ export function createNativeAudioEngine(
     if (!refs.initialized || refs.destroyed) {
       return;
     }
-    if (refs.captureActive || playback.isPlaying()) {
+    if (isCaptureActive() || playback.isPlaying()) {
       return;
     }
     // The wrapper no-ops on binaries whose native module predates this function.
@@ -208,6 +240,15 @@ export function createNativeAudioEngine(
     }
   }
 
+  async function waitForPendingStop(): Promise<void> {
+    while (refs.capture.kind === "stopping") {
+      await refs.capture.done;
+      if (refs.destroyed) {
+        throw new Error("Audio engine destroyed");
+      }
+    }
+  }
+
   async function playAudio(audio: AudioPlaybackSource, signal: AbortSignal): Promise<number> {
     const bytes = new Uint8Array(await audio.arrayBuffer());
     if (signal.aborted) throw new Error("Playback stopped");
@@ -217,7 +258,7 @@ export function createNativeAudioEngine(
       return playPcm16(bytes, audio.type, signal, native);
     }
     return deps.playEncodedAudio(bytes, audio.type, signal, {
-      isCaptureActive: () => refs.captureActive,
+      isCaptureActive,
     });
   }
   const playback = createPlaybackQueue(playAudio, releaseSessionIfIdle);
@@ -234,14 +275,17 @@ export function createNativeAudioEngine(
       refs.destroyed = true;
       try {
         playback.destroy();
-        if (refs.captureActive) {
-          refs.captureActive = false;
-          await native.toggleRecording(false);
+        if (refs.capture.kind === "stopping") {
+          refs.capture.abort.abort();
+          await refs.capture.done;
+        } else if (refs.capture.kind === "active") {
+          refs.capture = { kind: "idle" };
+          await native.stopRecording({ signal: createAbortedSignal() });
         }
-        releaseAppClaim();
         refs.muted = false;
         callbacks.onVolumeLevel(0);
       } finally {
+        releaseCaptureClaim();
         microphoneSubscription.remove();
         volumeSubscription.remove();
         interruptionSubscription.remove();
@@ -253,7 +297,11 @@ export function createNativeAudioEngine(
     },
 
     async startCapture() {
-      if (refs.captureActive) {
+      if (refs.destroyed) {
+        throw new Error("Audio engine destroyed");
+      }
+      await waitForPendingStop();
+      if (isCaptureRunning()) {
         return;
       }
 
@@ -262,60 +310,87 @@ export function createNativeAudioEngine(
       if (refs.destroyed) {
         throw new Error("Audio engine destroyed");
       }
-      if (refs.captureActive) {
-        return;
-      }
-      if (claimsForApp && !appClaim) {
-        // A plugin recording stops before this capture starts; stopping it afterwards would
-        // stop the one native recorder this capture shares.
-        const claim = await owners.claimForApp();
-        if (refs.destroyed || refs.captureActive || appClaim) {
-          claim.release();
-          if (refs.destroyed) throw new Error("Audio engine destroyed");
-        } else {
-          appClaim = claim;
+      // A plugin recording stops before this capture starts; stopping it afterwards would stop
+      // the one native recorder this capture shares.
+      let claim = claimsForApp ? await owners.claimForApp() : null;
+      try {
+        await waitForPendingStop();
+        if (refs.destroyed) {
+          throw new Error("Audio engine destroyed");
         }
-        if (refs.captureActive) {
+        if (isCaptureRunning()) {
           return;
         }
-      }
-      let isRecording: boolean;
-      try {
-        isRecording = await (options?.captureMode === "dictation"
+        const isRecording = await (options?.captureMode === "dictation"
           ? native.startDictation()
-          : native.toggleRecording(true));
-      } catch (error) {
-        releaseAppClaim();
-        throw error;
+          : native.startRecording());
+        if (refs.destroyed) {
+          // The device opened for an engine that no longer exists; give its capture back.
+          await native.stopRecording({ signal: createAbortedSignal() });
+          throw new Error("Audio engine destroyed");
+        }
+        if (!isRecording) {
+          throw new Error("Microphone capture could not start.");
+        }
+        refs.capture = { kind: "active" };
+        // Two starts at once end up as one capture, which keeps one claim.
+        releaseCaptureClaim();
+        captureClaim = claim;
+        claim = null;
+      } finally {
+        // Only a capture that started keeps the claim.
+        claim?.release();
       }
-      if (refs.destroyed) {
-        // The device opened for an engine that no longer exists; give its capture back.
-        await native.toggleRecording(false);
-        releaseAppClaim();
-        throw new Error("Audio engine destroyed");
-      }
-      if (!isRecording) {
-        releaseAppClaim();
-        throw new Error("Microphone capture could not start.");
-      }
-      refs.captureActive = true;
     },
 
-    async stopCapture() {
-      const wasCaptureActive = refs.captureActive;
-      refs.captureActive = false;
-      refs.muted = false;
-      callbacks.onVolumeLevel(0);
-      callbacks.onCaptureAvailabilityChange?.(true);
-      try {
-        if (wasCaptureActive) {
-          await native.toggleRecording(false);
+    async stopCapture(stopOptions?: AudioCaptureStopOptions) {
+      const discard = stopOptions?.discard ?? false;
+      if (refs.capture.kind === "stopping") {
+        if (discard) {
+          refs.capture.abort.abort();
         }
-      } finally {
-        // Released once the recorder has stopped, so a plugin cannot start before it does.
-        releaseAppClaim();
+        await refs.capture.done;
+        return;
       }
-      releaseSessionIfIdle();
+      if (refs.capture.kind !== "active") {
+        refs.muted = false;
+        callbacks.onVolumeLevel(0);
+        callbacks.onCaptureAvailabilityChange?.(true);
+        releaseSessionIfIdle();
+        return;
+      }
+
+      const stopAbort = new AbortController();
+      if (discard) {
+        stopAbort.abort();
+      }
+
+      let finishStopping!: () => void;
+      const done = new Promise<void>((resolve) => {
+        finishStopping = resolve;
+      });
+      const stoppingState: CaptureState = { kind: "stopping", abort: stopAbort, done };
+      // Publish the complete stopping state (controller + completion promise) before invoking
+      // any external callbacks so a reentrant stopCapture/startCapture/destroy sees it atomically.
+      refs.capture = stoppingState;
+      // This stop gives back its own claim: a later capture may hold a new one by then.
+      const claim = captureClaim;
+      captureClaim = null;
+
+      try {
+        callbacks.onVolumeLevel(0);
+        callbacks.onCaptureAvailabilityChange?.(true);
+        await native.stopRecording({ signal: stopAbort.signal });
+      } finally {
+        if (refs.capture === stoppingState) {
+          refs.capture = { kind: "idle" };
+        }
+        refs.muted = false;
+        // Released once the recorder has stopped, so a plugin cannot start before it does.
+        claim?.release();
+        releaseSessionIfIdle();
+        finishStopping();
+      }
     },
 
     toggleMute() {

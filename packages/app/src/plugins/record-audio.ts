@@ -112,7 +112,8 @@ function record(
     try {
       // A browser stream still being opened would otherwise outlive the teardown.
       await starting.catch(() => undefined);
-      await current?.stopCapture().catch(() => undefined);
+      // `onPcm` gets nothing after the end, so there is nothing to drain.
+      await current?.stopCapture({ discard: true }).catch(() => undefined);
       await current?.destroy().catch(() => undefined);
     } finally {
       claim?.release();
